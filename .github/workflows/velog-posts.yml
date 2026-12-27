@@ -1,0 +1,83 @@
+name: Update Velog Posts
+
+on:
+  schedule:
+    - cron: "0 0 * * *" # 매일 00:00 UTC (KST 09:00)
+  workflow_dispatch: # Actions 탭에서 수동 실행 가능
+
+permissions:
+  contents: write
+
+jobs:
+  update-velog-posts:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Update README with Velog RSS
+        env:
+          RSS_URL: https://v2.velog.io/rss/@broccolism
+          MAX_POSTS: "5"
+        run: |
+          python3 - <<'EOF'
+          import os
+          import re
+          import urllib.request
+          import xml.etree.ElementTree as ET
+
+          rss_url = os.environ["RSS_URL"]
+          max_posts = int(os.environ["MAX_POSTS"])
+
+          req = urllib.request.Request(
+              rss_url,
+              headers={"User-Agent": "Mozilla/5.0 (compatible; GitHub-Actions)"},
+          )
+          with urllib.request.urlopen(req, timeout=15) as resp:
+              xml_data = resp.read()
+
+          root = ET.fromstring(xml_data)
+          items = root.findall("./channel/item")[:max_posts]
+
+          lines = []
+          for item in items:
+              title = (item.findtext("title") or "").strip()
+              link = (item.findtext("link") or "").strip()
+              pub_date = (item.findtext("pubDate") or "").strip()
+              date_short = pub_date[:16] if pub_date else ""
+              if title and link:
+                  suffix = f" — _{date_short}_" if date_short else ""
+                  lines.append(f"- [{title}]({link}){suffix}")
+
+          if not lines:
+              raise RuntimeError("No items found in Velog RSS feed.")
+
+          block = "\n".join(lines)
+
+          with open("README.md", "r", encoding="utf-8") as f:
+              readme = f.read()
+
+          pattern = re.compile(
+              r"(<!-- VELOG_POSTS_START -->\s*).*?(\s*<!-- VELOG_POSTS_END -->)",
+              re.DOTALL,
+          )
+          if not pattern.search(readme):
+              raise RuntimeError("VELOG_POSTS markers not found in README.md.")
+
+          updated = pattern.sub(rf"\g<1>{block}\g<2>", readme, count=1)
+          if updated != readme:
+              with open("README.md", "w", encoding="utf-8") as f:
+                  f.write(updated)
+          EOF
+
+      - name: Commit and push if changed
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          if git diff --quiet README.md; then
+            echo "No changes to README.md"
+          else
+            git add README.md
+            git commit -m "chore: update recent Velog posts"
+            git push
+          fi
