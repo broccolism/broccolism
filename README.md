@@ -5,7 +5,10 @@
   - studying - JAVA, OOP, Spring, Angular, reactive programming, program architectures, distributed system.
   - enjoyed learning - recommender system, HCI, Javascript/Typescript, React, and Flutter.
 ---
-[![Velog's GitHub stats](https://velog-readme-stats.vercel.app/api/badge?name=broccolism)](https://velog.io/@broccolism)
+
+<!-- VELOG_POSTS_START -->
+<!-- VELOG_POSTS_END -->
+
 - Also Interested in Art and Design (sure, they are different), Humanities, Phycology, Philosophy.
 
 <a href="https://www.instagram.com/broccoli_soup_/">
